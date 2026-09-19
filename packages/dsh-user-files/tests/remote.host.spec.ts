@@ -9,6 +9,31 @@ import { UserFileRemote } from '../src/remote.ts'
 import { Config } from '../src/index.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
+it('resolves stored Session cwd through header-only stat and preserves missing/cancelled results', async () => {
+  const ctx = new Context()
+  const stat = vi.fn().mockResolvedValue({ header: { cwd: '/stored/workspace' } })
+  ctx.provide('sessions', { get: () => undefined } as never)
+  ctx.provide('sessionPersistence', { stat } as never)
+  const filesystem = new UserFileFilesystem(1024, 4096)
+  const fiber = ctx.plugin({ apply: (scope: Context) => { new UserFileRemote(scope, filesystem, Config({})) } })
+  try {
+    await fiber.await()
+    const remote = ctx.get('userFiles') as UserFileRemote
+    const sessionId = 'stored' as SessionId
+    const signal = new AbortController().signal
+    expect(await remote.cwdOf(sessionId, signal)).toBe('/stored/workspace')
+    expect(stat).toHaveBeenCalledExactlyOnceWith(sessionId, { signal })
+    stat.mockResolvedValueOnce(undefined)
+    await expect(remote.cwdOf(sessionId, signal)).rejects.toMatchObject({ code: 'user-files/not-found' })
+    stat.mockRejectedValueOnce(new Error('unreadable header'))
+    await expect(remote.cwdOf(sessionId, signal)).rejects.toMatchObject({ code: 'unavailable' })
+    const controller = new AbortController()
+    stat.mockImplementationOnce(async () => { controller.abort(); return { header: { cwd: '/stale' } } })
+    await expect(remote.resolvePath({ sessionId, path: '.' }, controller.signal))
+      .rejects.toMatchObject({ code: 'gateway/cancelled' })
+  } finally { await fiber.dispose(); await filesystem.dispose() }
+})
+
 it('reads through the Cordis service receiver used by Remote dispatch', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-manager-remote-'))
   const ctx = new Context()

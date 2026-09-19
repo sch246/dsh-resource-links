@@ -1,2 +1,3 @@
 patches/deepseek-harness.patch -whitespace
 patches/history/resource-links.patch -whitespace
+patches/history/user-files-pre-016.patch -whitespace

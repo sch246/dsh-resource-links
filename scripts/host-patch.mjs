@@ -1,4 +1,4 @@
-/** Apply or reverse only the Host adapter recorded by this plugin's receipt. */
+/** Manage receipt-owned adapters and recognize committed Host support without adopting it. */
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -11,9 +11,9 @@ function git(checkout, args) {
   return execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 }
 
-function accepts(checkout, patchPath, reverse) {
+function accepts(checkout, patchPath, reverse, cached = false) {
   try {
-    git(checkout, ['apply', '--check', ...(reverse ? ['--reverse'] : []), patchPath])
+    git(checkout, ['apply', '--check', ...(cached ? ['--cached'] : []), ...(reverse ? ['--reverse'] : []), patchPath])
     return true
   } catch (error) {
     if (error.status !== 1) throw error
@@ -45,7 +45,7 @@ function saveReceipt(path, value) {
 /**
  * Inspect, apply, or remove an exact plugin-owned patch; unrelated Host edits remain untouched.
  * @param options Explicit checkout, patch file, and check/apply/remove operation.
- * @returns The verified adapter state after the operation.
+ * @returns absent, applied, or provided when committed Host support remains Host-owned.
  */
 export function managePatch({ checkout, patchPath, mode = 'check' }) {
   if (!['check', 'apply', 'remove'].includes(mode)) throw new Error('user-files: unknown Host patch operation')
@@ -64,6 +64,9 @@ export function managePatch({ checkout, patchPath, mode = 'check' }) {
     const forward = accepts(hostRoot, patch, false)
     const reverse = accepts(hostRoot, patch, true)
     if (receipt === undefined) {
+      // Committed Host support belongs to the Host, not this plugin's removable patch.
+      if (reverse && !forward && accepts(hostRoot, patch, true, true)
+        && git(hostRoot, ['diff', '--cached', '--name-only']) === '') return { status: 'provided', receipt }
       if (!forward || reverse) throw new Error('user-files: Host adapter is unowned or has drifted; refusing adoption')
       return { status: 'absent', receipt }
     }
@@ -82,6 +85,7 @@ export function managePatch({ checkout, patchPath, mode = 'check' }) {
   mkdirSync(lock, { mode: 0o700 })
   try {
     const current = inspect()
+    if (current.status === 'provided') return 'provided'
     if (mode === 'apply') {
       if (current.receipt?.status === 'removing') throw new Error('user-files: finish the interrupted removal first')
       const receipt = current.receipt ?? {

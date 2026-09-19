@@ -12,7 +12,7 @@ test -f "$CHECKOUT/packages/client/ui-primitives/tsconfig.json"
 for package in client/ui-primitives client/ui-chat extensions/cordis-client-runner; do
   (
     cd "$CHECKOUT/packages/$package"
-    DSH_BUILD_FACE=client node "$CHECKOUT/node_modules/tsdown/dist/run.mjs" --config tsdown.config.ts
+    node "$CHECKOUT/node_modules/tsdown/dist/run.mjs" --config tsdown.config.ts --env.DSH_BUILD_FACE client
   )
 done
 (

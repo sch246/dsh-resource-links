@@ -2,7 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
-import { openWorkspaceFile } from '@deepseek-ai/dsh-client-ui-chat/client'
+import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import userFilesRemote from '@dsh-external/dsh-user-files/remote'
 import { ResourceLinksRuntime } from './runtime.ts'
@@ -20,15 +21,14 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const fiber = ctx.inject(['remote.userFiles'], async ctx => {
     const config = valueOf(await ctx.remote.userFiles.metadata())
     ctx.provide('workspaceFileOpenPolicy', { mode: config.openMode })
-    if (!config.enabled) return
-    const links = ctx.inject(['sessions', 'remote.session'], ctx => {
+    const links = ctx.inject(['sessions', 'uiWorkspace', 'workspaceFileOpener'], ctx => {
       const runtime = new ResourceLinksRuntime({
         cwd: sessionId => ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd,
         knownSession: sessionId => ctx.sessions.list.getSnapshot().byId[sessionId] !== undefined,
         resolveMany: async (sessionId, paths, signal) => valueOf(await ctx.remote.userFiles.resolveMany({ sessionId, paths }, signal)),
         resolve: async (sessionId, path, signal) => valueOf(await ctx.remote.userFiles.resolve({ sessionId, path }, signal)),
-        openFile: (sessionId, path, signal, textSelection) => openWorkspaceFile(ctx, { sessionId, path, preview: true, signal, ...(textSelection === undefined ? {} : { textSelection }) }),
-        openSession: sessionId => { ctx.sessions.open(sessionId) },
+        openFile: (sessionId, path, signal, textSelection, kind) => ctx.workspaceFileOpener.open({ sessionId, path, preview: true, signal, kind, ...(textSelection === undefined ? {} : { textSelection, line: textSelection.line }) }),
+        openSession: sessionId => { ctx.uiWorkspace.openSession(sessionId) },
       }, { ...config, maxBatchSize: Math.min(config.maxBatchSize, config.maxResolveBatchSize) })
       ctx.effect(() => () => runtime.dispose())
       ctx.provide('chatTextLinks', runtime)

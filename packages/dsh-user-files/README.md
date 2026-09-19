@@ -1,6 +1,10 @@
 # @dsh-external/dsh-user-files
 
-One authenticated Node provider serves `ctx.userFiles` and the generated `remote.userFiles` namespace. It requires Session and Remote services, independently of sidebar, viewer and manager. The Client mounts its namespace even when Links is disabled and provides the common Host opening policy. Only `enabled: true` contributes `chatTextLinks`; this package never registers a file-open waterfall listener.
+One authenticated Node provider serves `ctx.userFiles` and the generated `remote.userFiles` namespace. It requires Session and Remote services, independently of sidebar, viewer and manager. The Client mounts its namespace even when Links discovery is disabled and provides the common Host opening policy. `chatTextLinks` retains explicit Session navigation; only `enabled: true` discovers filesystem paths. This package never registers a file-open waterfall listener.
+
+On Harness `0.1.6-alpha.2`, Links calls the injected `workspaceFileOpener.open` without importing runtime values from Chat. The Host waterfall defaults to official `fileAddressFor`/`sidebarRight.openResource` for files, preserving line navigation, and native opening for directories or unclaimed files. System policy bypasses preview. Metadata-confirmed directory kind prevents the generic official file preview from claiming a directory. Cancellation covers metadata and opening; accepted-handler errors never fall through to native.
+
+Official Files and DocumentPreview keep Session-scoped filesystem permissions. They do not become arbitrary-file viewers through this package. A viewer/manager consumer uses `remote.userFiles` for service-process access, registers its own official Sidebar kind/body, and handles `chat/open-workspace-file`; it must translate `viewId`, `replace`, `sourceInstanceId` and selection into its navigation transaction, delegate unsupported requests unchanged, and check cancellation before commit. No consumer may replace `workspaceFiles` globally or install a second sidebar service. Acceptance includes outside-workspace reads, guarded saves and transfers through userFiles, official preview without a consumer, directory routing, and a cancelled or failed accepted request producing no alternate open.
 
 Consumers requiring `prepareTextRead`, `readTextChunk` and `finishTextRead` declare a provider dependency of `^0.1.5`. Consumers requiring `deltaText` or the neutral `text-patch` export declare a provider dependency of `^0.1.4`. Consumers requiring `patchText` declare a provider dependency of `^0.1.3`. Consumers requiring `streamText` declare a provider dependency of `^0.1.2`; ceiling-only consumers require `^0.1.1` or another compatible range excluding earlier versions. Package installation checks enforce that requirement.
 
@@ -61,7 +65,7 @@ The neutral `text-patch` export provides `diffTextLines(base, local, { timeout?,
 | Config | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enable automatic inline-code file links. |
-| `openMode` | `preview` | Common opening policy: handlers then native, or `system` to bypass handlers. |
+| `openMode` | `preview` | Common opening policy: handlers, official file preview, then native when unclaimed; `system` bypasses preview. |
 | `maxResolveBatchSize` | `128` | Inclusive metadata request count. |
 | `maxTextReadBytes` | `1048576` | Inclusive existing text-file bytes loaded without confirmation. |
 | `downloadConcurrency` | `4` | Parallel browser range requests, 1–8. |
@@ -89,7 +93,7 @@ The neutral `text-patch` export provides `diffTextLines(base, local, { timeout?,
 
 Links examines complete parsed Markdown inline-code values. Prose, escaped/unmatched backticks, fences and authored file destinations do not discover paths. Absolute paths, relative paths, extensionless basenames and spaces are accepted for Host confirmation. `/` and `.` follow the same metadata rule. Local `file:` URLs permit an empty host or localhost; remote file hosts, HTTP and email addresses are excluded. `:line[:column]` and `#Lline[Ccolumn]` suffixes are parsed by the public `file-location` export and passed as structured text selection while the Host always receives the pure path.
 
-Known `dsh-session:` references retain labels and navigate without filesystem lookup when Links is enabled. Every file click resolves fresh canonical metadata and calls the common Host opener with cancellation and preview intent. File targets may carry `:line`, `:line:column`, `#Lline` or `#LlineCcolumn`; Links preserves the location through canonical resolution and appends it only when opening a file. Directory opens omit the suffix. Files and directories require no feature-specific descriptor or launcher knowledge. Resolution, handler and native failures propagate. Native opening runs on the service-process machine.
+Known `dsh-session:` references retain labels and navigate without filesystem lookup, including when automatic file discovery is disabled. Every file click resolves fresh canonical metadata and calls the common Host opener with cancellation and preview intent. File targets may carry `:line`, `:line:column`, `#Lline` or `#LlineCcolumn`; Links preserves the location through canonical resolution and appends it only when opening a file. Directory opens omit the suffix. Files and directories require no feature-specific descriptor or launcher knowledge. Resolution, handler and native failures propagate. Native opening runs on the service-process machine.
 
 Discovery deduplicates by Session, projected cwd and path. Missing projected cwd delegates to Host Session resolution. Successful metadata alone is cached; transient failures retry. Workspace changes suppress stale results. One batch runs at a time. Disposal settles queued discovery, aborts active requests and awaits completion. No message source, Session log or model input is changed.
 

@@ -26,6 +26,9 @@
       "path": "../../harness/packages/client/ui-chat"
     },
     {
+      "path": "../../harness/packages/client/ui-workspace"
+    },
+    {
       "path": "../../harness/packages/core/session"
     },
     {

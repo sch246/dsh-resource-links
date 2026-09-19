@@ -177,3 +177,7 @@ The user clarified that file-drop behavior needs an independent plugin and STATE
 ## 2026-09-09 parallel downloads
 
 [Implementation and activation](logs/2026-09-09-parallel-downloads.md).
+
+## 2026-09-19 official file opening
+
+[Harness 0.1.6 adaptation and verification](logs/2026-09-19-official-file-opening.md).

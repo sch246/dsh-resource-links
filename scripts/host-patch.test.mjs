@@ -54,6 +54,17 @@ test('receipt mismatch and Host drift block reversal without data loss', t => {
   assert.throws(() => f.run('apply'), /another patch/)
 })
 
+test('committed Host support is neither adopted nor removed', t => {
+  const f = fixture(t)
+  writeFileSync(f.source, 'after\n')
+  execFileSync('git', ['-C', f.root, 'add', 'adapter.txt'])
+  assert.throws(() => f.run('apply'), /unowned/)
+  execFileSync('git', ['-C', f.root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@localhost', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'Host capability'])
+  for (const mode of ['check', 'apply', 'remove']) assert.equal(f.run(mode), 'provided')
+  assert.equal(existsSync(f.receipt), false)
+  assert.equal(readFileSync(f.source, 'utf8'), 'after\n')
+})
+
 test('interrupted apply resumes only from its recorded exact state', t => {
   const f = fixture(t)
   f.run('apply')
