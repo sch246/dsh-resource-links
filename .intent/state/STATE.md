@@ -64,7 +64,7 @@ Build selected Host declarations and required generator support before plugin Ho
 
 ### Selected Host opening APIs
 
-Harness 0.2.1 supplies the shared opening and parsed-Markdown APIs in `ui-chat` and `ui-primitives`. Build those native contributions and the out-of-tree Typert generator before this provider. The installer verifies their presence and performs only `dsh plugin` transactions; it never applies, adopts, reverses or records a Host patch. Removing user-files retains these native APIs and other consumers. Historical patches and receipts belong to their original installations and must not be copied onto the selected Host.
+The selected Harness 0.2.1 build includes the shared opening and parsed-Markdown APIs in `ui-chat` and `ui-primitives`. Build those native contributions and the out-of-tree Typert generator before this provider. The installer verifies their presence and performs only `dsh plugin` transactions; it never applies, adopts, reverses or records a Host patch. Removing user-files retains these native APIs and other consumers. Historical patches and receipts belong to their original installations and must not be copied onto the selected Host.
 
 The pure `file-location` export owns parsing and `WorkspaceFileOpenIntent`; the Client entry merges current-tab intent into `ChatFileOpenRequest`. Browser consumers import its Client declaration alongside the Host opener. Host filesystem programs load no Client service declarations. Session persistence lookup uses the selected Host's `stat` API.
 
