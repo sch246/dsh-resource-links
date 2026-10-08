@@ -218,3 +218,34 @@ it('transports bounded deltas, background preference and invalid request errors 
     await expect(remote.deltaText(request, AbortSignal.abort())).rejects.toMatchObject({ code: 'gateway/cancelled' })
   } finally { await fiber.dispose(); await rm(root, { recursive: true }) }
 })
+
+it('uses persisted Session headers and preserves missing, failed and cancelled metadata lookups', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-user-files-persisted-'))
+  const ctx = new Context()
+  const stat = vi.fn(async (_session: SessionId, _options: { signal: AbortSignal }) => ({ header: { cwd: root } }))
+  ctx.provide('sessions', { get: () => undefined } as never)
+  ctx.provide('sessionPersistence', { stat } as never)
+  const fiber = ctx.plugin({ apply: (scope: Context) => {
+    new UserFileRemote(scope, new UserFileFilesystem(1024, 4096), Config({}))
+  } })
+  try {
+    await writeFile(join(root, 'hello.txt'), 'persisted')
+    await fiber.await()
+    const remote = ctx.get('userFiles') as UserFileRemote
+    const sessionId = 'persisted-fixture' as SessionId
+    const signal = new AbortController().signal
+    expect(await remote.readText({ sessionId, path: 'hello.txt' }, signal)).toMatchObject({ text: 'persisted' })
+    expect(stat).toHaveBeenCalledWith(sessionId, { signal })
+    stat.mockResolvedValueOnce(undefined as never)
+    await expect(remote.resolvePath({ sessionId, path: '.' }, signal)).rejects.toMatchObject({ code: 'user-files/not-found' })
+    stat.mockRejectedValueOnce(new Error('disk unavailable'))
+    await expect(remote.resolvePath({ sessionId, path: '.' }, signal)).rejects.toMatchObject({ code: 'user-files/unavailable' })
+    const controller = new AbortController()
+    stat.mockImplementationOnce(async () => {
+      controller.abort()
+      return { header: { cwd: root } }
+    })
+    await expect(remote.readText({ sessionId, path: 'hello.txt' }, controller.signal))
+      .rejects.toMatchObject({ code: 'gateway/cancelled' })
+  } finally { await fiber.dispose(); await rm(root, { recursive: true }) }
+})

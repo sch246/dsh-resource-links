@@ -1,5 +1,3 @@
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-
 /**
  * Presentation intent for one workspace-file destination.
  * `replace: 'current'` asks a handler that owns `viewId` to move that tab instead of adding one;
@@ -19,10 +17,4 @@ export function parseFileLocation(path: string): { path: string; textSelection?:
   const column = match[2] === undefined && match[4] === undefined ? undefined : Number(match[2] ?? match[4])
   if (!Number.isSafeInteger(line) || (column !== undefined && !Number.isSafeInteger(column))) return { path }
   return { path: path.slice(0, match.index), textSelection: { line, ...(column === undefined ? {} : { column }) } }
-}
-
-declare module '@deepseek-ai/dsh-client-ui-chat/client' {
-  interface ChatFileOpenRequest extends WorkspaceFileOpenIntent {
-    readonly textSelection?: { readonly line: number; readonly column?: number }
-  }
 }

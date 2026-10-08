@@ -177,3 +177,7 @@ The user clarified that file-drop behavior needs an independent plugin and STATE
 ## 2026-09-09 parallel downloads
 
 [Implementation and activation](logs/2026-09-09-parallel-downloads.md).
+
+## 2026-10-08 native Host upgrade candidate
+
+[Implementation and candidate validation](logs/2026-10-08-native-host-upgrade.md).

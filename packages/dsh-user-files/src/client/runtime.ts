@@ -11,7 +11,7 @@ export interface Gateway {
   readonly knownSession: (sessionId: SessionId) => boolean
   readonly resolveMany: (sessionId: SessionId, paths: readonly string[], signal: AbortSignal) => Promise<readonly UserFileResolveManyResult[]>
   readonly resolve: (sessionId: SessionId, path: string, signal: AbortSignal) => Promise<UserFileResolvedPath>
-  readonly openFile: (sessionId: SessionId, path: string, signal: AbortSignal, textSelection?: { readonly line: number; readonly column?: number }) => Promise<void>
+  readonly openFile: (sessionId: SessionId, path: string, signal: AbortSignal, textSelection: { readonly line: number; readonly column?: number } | undefined, kind: 'file' | 'directory') => Promise<void>
   readonly openSession: (sessionId: SessionId) => void
 }
 
@@ -45,6 +45,7 @@ export class ResourceLinksRuntime implements ChatTextLinks {
     const links = await Promise.all(found.map(async item => {
       const session = sessionTarget(item.target)
       if (session !== undefined) return this.gateway.knownSession(session as SessionId) ? item : undefined
+      if (!this.config.enabled) return undefined
       const cwd = this.gateway.cwd(sessionId)
       const parsed = parseFilesystemTarget(item.target)
       if (!this.gateway.knownSession(sessionId) || parsed === undefined) return undefined
@@ -55,9 +56,10 @@ export class ResourceLinksRuntime implements ChatTextLinks {
     return this.disposed ? [] : links.filter((item): item is NonNullable<typeof item> => item !== undefined)
   }
 
-  /** @param sessionId Source session. @param target Complete destination. @returns Completion of explicit navigation; preserves resolution/open errors. */
-  async open(sessionId: SessionId, target: string): Promise<void> {
+  /** @param sessionId Source session. @param target Complete destination. @param signal Caller cancellation. @returns Completion of explicit navigation; preserves resolution/open errors. */
+  async open(sessionId: SessionId, target: string, signal?: AbortSignal): Promise<void> {
     this.assertActive()
+    signal?.throwIfAborted()
     const session = sessionTarget(target)
     if (session !== undefined) {
       if (!this.gateway.knownSession(session as SessionId)) throw new Error(`Unknown session: ${session}`)
@@ -70,9 +72,10 @@ export class ResourceLinksRuntime implements ChatTextLinks {
       // Clicks revalidate metadata even when the displayed link came from a successful cache entry.
       const resolved = await this.gateway.resolve(sessionId, parsed.path, signal)
       this.assertActive()
+      signal.throwIfAborted()
       if (resolved.kind !== 'file' && resolved.kind !== 'directory') throw new Error(`Unsupported filesystem resource: ${resolved.path}`)
-      await this.gateway.openFile(sessionId, resolved.path, signal, resolved.kind === 'file' ? parsed.textSelection : undefined)
-    })
+      await this.gateway.openFile(sessionId, resolved.path, signal, resolved.kind === 'file' ? parsed.textSelection : undefined, resolved.kind)
+    }, signal)
   }
 
   /** Cancel owned requests, settle discovery waiters, and await the transport's cancellation completion. */
@@ -92,10 +95,10 @@ export class ResourceLinksRuntime implements ChatTextLinks {
     if (this.disposed) throw new Error('Resource links plugin is disposed')
   }
 
-  private async track<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  private async track<T>(run: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
     const controller = new AbortController()
     this.controllers.add(controller)
-    const task = (async () => await run(controller.signal))()
+    const task = (async () => await run(signal === undefined ? controller.signal : AbortSignal.any([controller.signal, signal])))()
     this.tasks.add(task)
     try { return await task } finally { this.tasks.delete(task); this.controllers.delete(controller) }
   }
@@ -135,7 +138,7 @@ export class ResourceLinksRuntime implements ChatTextLinks {
         let results: readonly UserFileResolveManyResult[] = []
         try {
           results = await this.track(signal => this.gateway.resolveMany(first.sessionId, batch.map(item => item.path), signal))
-        } catch {
+        } catch (_error: unknown) {
           // Discovery is optional presentation: transport failures leave text inert and retryable.
         }
         for (let i = 0; i < batch.length; i++) {

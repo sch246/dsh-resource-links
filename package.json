@@ -14,13 +14,13 @@
     "remove": "bash scripts/uninstall.sh"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.0.0-rc",
-    "@deepseek-ai/schemastery": "^3.18.2",
-    "@deepseek-ai/dsh-typert-protocol": "0.1.2-alpha.2",
-    "@deepseek-ai/dsh-api-remotes": "0.1.2-alpha.2",
-    "@deepseek-ai/dsh-api-session-controller": "0.1.2-alpha.2",
-    "@deepseek-ai/dsh-client-ui-chat": "0.1.2-alpha.2",
-    "@deepseek-ai/dsh-session": "0.1.2-alpha.2",
+    "@deepseek-ai/cordis": "link:./harness/vendor/cordis",
+    "@deepseek-ai/schemastery": "link:./harness/vendor/schemastery",
+    "@deepseek-ai/dsh-typert-protocol": "link:./harness/packages/typert/protocol",
+    "@deepseek-ai/dsh-api-remotes": "link:./harness/packages/api/remotes",
+    "@deepseek-ai/dsh-api-session-controller": "link:./harness/packages/api/session-controller",
+    "@deepseek-ai/dsh-client-ui-chat": "link:./harness/packages/client/ui-chat",
+    "@deepseek-ai/dsh-session": "link:./harness/packages/core/session",
     "@types/node": "^24.3.0",
     "@types/react": "~18.3.1",
     "typescript": "5.9.3",
@@ -28,11 +28,12 @@
     "vitest": "4.1.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "@deepseek-ai/dsh-session-persistence": "0.1.2-alpha.2",
+    "@deepseek-ai/dsh-session-persistence": "link:./harness/packages/session/session-persistence",
     "@types/mime-types": "^2.1.4",
     "@types/semver": "^7.7.1",
-    "@deepseek-ai/dsh-client-connection": "0.1.2-alpha.2",
-    "@deepseek-ai/dsh-host-webserver": "0.1.2-alpha.2"
+    "@deepseek-ai/dsh-client-connection": "link:./harness/packages/client/connection",
+    "@deepseek-ai/dsh-host-webserver": "link:./harness/packages/host/webserver",
+    "@deepseek-ai/dsh-client-ui-workspace": "link:./harness/packages/client/ui-workspace"
   },
   "pnpm": {
     "overrides": {

@@ -8,4 +8,10 @@ if [ -e "$ROOT/harness" ] && [ ! -L "$ROOT/harness" ]; then
   echo "refusing to replace non-symlink $ROOT/harness" >&2
   exit 1
 fi
-ln -sfn "$CHECKOUT" "$ROOT/harness"
+if [ "${1:-}" != "--inspect" ]; then ln -sfn "$CHECKOUT" "$ROOT/harness"; fi
+# Shared opening APIs belong to the selected Host, never an installer patch.
+test -f "$CHECKOUT/packages/client/ui-chat/src/client/open-workspace-file.ts"
+if ! rg -q 'workspaceFileOpener' "$CHECKOUT/packages/client/ui-chat/src/client/contract/slots.ts"; then
+  echo 'Selected Harness needs the shared file-opening APIs built before plugin installation.' >&2
+  exit 1
+fi

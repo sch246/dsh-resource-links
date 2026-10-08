@@ -4,7 +4,8 @@
     "rootDir": "src",
     "outDir": "lib/types",
     "tsBuildInfoFile": "lib/types/tsconfig.client.tsbuildinfo",
-    "noEmitOnError": true
+    "noEmitOnError": true,
+    "paths": {}
   },
   "include": [
     "src/client",
@@ -23,7 +24,13 @@
       "path": "../../harness/packages/api/session-controller/tsconfig.client.json"
     },
     {
-      "path": "../../harness/packages/client/ui-chat"
+      "path": "../../harness/packages/api/workspace-controller/tsconfig.client.json"
+    },
+    {
+      "path": "../../harness/packages/client/ui-chat/tsconfig.client.json"
+    },
+    {
+      "path": "../../harness/packages/client/ui-workspace"
     },
     {
       "path": "../../harness/packages/core/session"

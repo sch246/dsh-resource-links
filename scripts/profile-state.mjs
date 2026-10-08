@@ -2,14 +2,13 @@ import { readFileSync, realpathSync, existsSync, lstatSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
-import { removeOwnedLink } from './removed-link.mjs'
 
 const checkout = process.env.DSH_CHECKOUT
 const home = process.env.DSH_HOME
 const profile = process.env.DSH_PROFILE
 if (!checkout || !home || !profile) throw new Error('Set DSH_CHECKOUT, DSH_HOME and DSH_PROFILE explicitly')
 const mode = process.argv[2] ?? '--check'
-if (!['--check', '--verify', '--removed', '--remove-dependency', '--finish-removal', '--plan-install'].includes(mode)) throw new Error(`Unknown profile inspection mode: ${mode}`)
+if (!['--check', '--verify', '--removed', '--remove-dependency', '--plan-install'].includes(mode)) throw new Error(`Unknown profile inspection mode: ${mode}`)
 const name = '@dsh-external/dsh-user-files'
 const target = realpathSync(join(import.meta.dirname, '../packages/dsh-user-files'))
 const root = join(home, 'profiles', profile)
@@ -42,13 +41,14 @@ const count = (manifest.dsh?.profile?.bundles ?? []).filter(value => value === n
 const installedPath = join(root, 'node_modules', name)
 const installed = lstatSync(installedPath, { throwIfNoEntry: false }) !== undefined
 if (dependency === undefined) {
-  if (count !== 0 || locked !== undefined || (installed && mode !== '--finish-removal' && mode !== '--remove-dependency')) throw new Error('Mixed profile state: undeclared user-files Bundle, lock or installation remains')
+  if (count !== 0 || locked !== undefined || (installed && mode !== '--remove-dependency')) throw new Error('Mixed profile state: undeclared user-files Bundle, lock or installation remains')
   if (mode === '--verify') throw new Error('Resource links is not installed')
 } else {
-  if (mode === '--removed' || mode === '--finish-removal') throw new Error('Resource links dependency remains')
+  if (mode === '--removed') throw new Error('Resource links dependency remains')
   if (dependency !== locked?.specifier) throw new Error('User files manifest and lock specifiers disagree')
   if (!installed || count !== 1) throw new Error('User files installation or Bundle membership is inconsistent')
   if (planUserFilesInstall({ profileDirectory: root }).length) throw new Error('User files provider is missing')
+  if (realpathSync(installedPath) !== target) throw new Error('User files resolves to another checkout; choose its own installation map')
   if (locked.version.startsWith('link:') && realpathSync(resolve(root, locked.version.slice(5))) !== realpathSync(installedPath)) throw new Error('User files lock target differs from installed resolution')
 }
 function cli(args) {
@@ -71,5 +71,4 @@ if (mode === '--remove-dependency') {
   else console.log('Resource links dependency, lock entry and composition are absent; checking residual installation next.')
   process.exit(0)
 }
-if (mode === '--finish-removal') removeOwnedLink(installedPath, target)
 console.log(dependency === undefined ? 'Resource links is absent from manifest, lock, installation and composition.' : 'Resource links manifest, lock, installation, Bundle and composition identify this checkout.')

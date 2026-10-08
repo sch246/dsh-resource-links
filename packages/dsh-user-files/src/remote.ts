@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
+import type {} from '@deepseek-ai/dsh-session-persistence'
 import { Remote, RemoteError, remoteErrorOf, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import {
   UserFileFilesystem, UserFileFilesystemError, UserFileConfirmationRequiredError, resolveUserPath,
@@ -272,19 +272,17 @@ export class UserFileRemote extends TypertRemoteService {
     let header = live?.header
     if (header === undefined) {
       try {
-        header = (await this.ctx.sessionPersistence.inspect(sessionId, signal)).meta
+        header = (await this.ctx.sessionPersistence.stat(sessionId, { signal }))?.header
       } catch (error: unknown) {
         if (signal.aborted) throw cancelled(error)
-        if (error instanceof SessionPersistenceNotFoundError) {
-          throw new RemoteError('user-files/not-found', `session "${sessionId}" was not found`, {
-            sessionId,
-            path: '',
-          }, { cause: error })
-        }
         throw new UserFileFilesystemError(
           'unavailable', '', `session "${sessionId}" could not be inspected`, { cause: error },
         )
       }
+    }
+    signal.throwIfAborted()
+    if (header === undefined) {
+      throw new RemoteError('user-files/not-found', `session "${sessionId}" was not found`, { sessionId, path: '' })
     }
     return header.cwd ?? process.cwd()
   }

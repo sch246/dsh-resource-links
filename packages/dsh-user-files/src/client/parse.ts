@@ -1,6 +1,6 @@
 import { parseFileLocation } from '../file-location.ts'
 
-/** Candidate recognition only; existence and canonical identity belong to the file manager. */
+/** Candidate recognition only; existence and canonical identity belong to user-files. */
 export interface Candidate {
   readonly start: number
   readonly end: number

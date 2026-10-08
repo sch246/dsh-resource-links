@@ -16,7 +16,7 @@ Maintain an executable installation and maintenance map as user understanding, u
 This repository owns shared authenticated user-file access and optional Links in an out-of-tree DeepSeek Harness package. Read `.intent/state/STATE.md` before changing behavior. The live Harness checkout and linked plugin checkouts are not implementation workspaces.
 
 - Follow STATE as the executable installation and maintenance map: Links is optional within shared file access and requires no sidebar, viewer or manager UI. Record existing coupling, implementation progress and execution evidence in LOG; refine the map from user feedback and observed facts.
-- Host display adapters are an attributable reversible patch, not authority to edit unrelated Harness behavior. Preserve existing Host modifications and ownership receipts.
+- The selected Harness owns shared opening and parsed-Markdown APIs. Prepare missing native APIs in an isolated Host worktree; the provider installer changes only its Bundle and package resolution. Preserve historical patches and receipts in their original installation.
 - Use explicit `DSH_CHECKOUT`, `DSH_HOME`, and `DSH_PROFILE` for builds and profile operations. Setup and uninstall inspect by default and never restart services.
 - Record intended behavior in STATE and executed evidence in LOG. Do not claim an accepted realization from tests or a candidate build.
 - Use independent Git worktrees for worker implementation; do not modify other plugins without assigned ownership.
