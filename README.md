@@ -25,7 +25,7 @@ DSH_CHECKOUT=/absolute/candidate/harness pnpm run typecheck
 DSH_CHECKOUT=/absolute/candidate/harness pnpm test
 ```
 
-Build uses repository-local TypeScript 5.9.3, tsdown 0.22.14 and Vitest 4.1.8. Vite 7.3.6 is pinned for standard decorator transformation in source tests. `DSH_CHECKOUT` selects Host declarations and the out-of-tree Typert generator. Build the selected Host first. The package can be packed from `packages/dsh-user-files` without any manager or viewer checkout.
+Build uses repository-local TypeScript 5.9.3, tsdown 0.22.14 and Vitest 4.1.8. Vite 7.3.6 is pinned for standard decorator transformation in source tests. `DSH_CHECKOUT` selects Host declarations and the out-of-tree Typert generator. The Host generator aggregate lists Session and protocol contribution projects directly; vendor implementations remain compiler dependencies. Build the selected Host first. The package can be packed from `packages/dsh-user-files` without any manager or viewer checkout.
 
 Setup and uninstall require explicit `DSH_CHECKOUT`, `DSH_HOME` and `DSH_PROFILE`; both inspect by default. The selected Harness must provide the shared Chat opener, Markdown decoration APIs and out-of-tree Typert generation. `setup --install` builds this provider, installs it with `dsh plugin add`, and verifies manifest, lockfile, actual resolution, Bundle and composed rows. Existing installations are reused when they resolve this checkout. `uninstall --remove` refuses while any declared consumer requires user-files and delegates removal entirely to `dsh plugin`. Neither entry modifies Host sources or restarts services.
 

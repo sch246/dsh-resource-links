@@ -2,8 +2,7 @@
   "extends": "./harness/tsconfig.base.json",
   "files": [],
   "references": [
-    { "path": "./harness/vendor/cordis" },
-    { "path": "./harness/vendor/schemastery" },
+    { "path": "./harness/packages/core/session" },
     { "path": "./harness/packages/typert/protocol" },
     { "path": "./packages/dsh-user-files/tsconfig.host.json" }
   ]
