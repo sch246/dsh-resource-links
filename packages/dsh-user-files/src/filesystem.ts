@@ -281,11 +281,16 @@ function mediaTypeOf(path: string, kind: UserFileEntryKind): string | undefined 
 function resolvedMetadata(path: string, info: Stats): UserFileResolvedPath {
   const kind = entryKind(info)
   const mediaType = mediaTypeOf(path, kind)
+  const hasTimestamps = kind === 'file' || kind === 'directory'
   return {
     path,
     name: basename(path) || path,
     kind,
-    ...(kind === 'file' ? { size: info.size, modifiedAtMs: info.mtimeMs } : {}),
+    ...(kind === 'file' ? { size: info.size } : {}),
+    ...(hasTimestamps ? {
+      modifiedAtMs: info.mtimeMs,
+      createdAtMs: info.birthtimeMs > 0 ? info.birthtimeMs : info.ctimeMs,
+    } : {}),
     ...(mediaType === undefined ? {} : { mediaType }),
   }
 }

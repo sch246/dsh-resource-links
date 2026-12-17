@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { mkdtemp, open, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserFileFilesystem, UserFileFilesystemError } from '../src/filesystem.ts'
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -319,6 +319,41 @@ describe('UserFileFilesystem', () => {
     expect((results.find(result => result.status === 'rejected') as PromiseRejectedResult).reason).toMatchObject({ code: 'stale-version' })
     const saved = await readFile(path)
     expect(saved.equals(Buffer.from('text')) || saved.equals(Buffer.from([0, 255]))).toBe(true)
+  })
+
+  it('returns modifiedAtMs and createdAtMs for both files and directories while keeping size file-only', async () => {
+    const dir = join(root, 'nested-dir')
+    const file = join(dir, 'sample.txt')
+    await mkdir(dir)
+    await writeFile(file, 'hello')
+
+    const [dirStat, fileStat, resolvedDir, resolvedFile] = await Promise.all([
+      stat(dir),
+      stat(file),
+      filesystem.resolveExisting(dir),
+      filesystem.resolveExisting(file),
+    ])
+
+    expect(resolvedFile).toMatchObject({
+      path: file,
+      name: 'sample.txt',
+      kind: 'file',
+      size: 5,
+      modifiedAtMs: fileStat.mtimeMs,
+      createdAtMs: fileStat.birthtimeMs > 0 ? fileStat.birthtimeMs : fileStat.ctimeMs,
+    })
+    expect(resolvedDir).toMatchObject({
+      path: dir,
+      name: 'nested-dir',
+      kind: 'directory',
+      modifiedAtMs: dirStat.mtimeMs,
+      createdAtMs: dirStat.birthtimeMs > 0 ? dirStat.birthtimeMs : dirStat.ctimeMs,
+    })
+    expect(resolvedDir).not.toHaveProperty('size')
+    expect(typeof resolvedFile.modifiedAtMs).toBe('number')
+    expect(typeof resolvedFile.createdAtMs).toBe('number')
+    expect(typeof resolvedDir.modifiedAtMs).toBe('number')
+    expect(typeof resolvedDir.createdAtMs).toBe('number')
   })
 
 })

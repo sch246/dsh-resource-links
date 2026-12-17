@@ -79,6 +79,7 @@ export interface UserFileResolvedPath {
   readonly name: string
   readonly size?: number
   readonly modifiedAtMs?: number
+  readonly createdAtMs?: number
   readonly mediaType?: string
 }
 

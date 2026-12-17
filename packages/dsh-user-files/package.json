@@ -59,6 +59,7 @@
     "lib/typert.host.d.ts",
     "lib/typert.remote-client.js",
     "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
     "cordis.patch.yml",
     "README.md",
     "LICENSE"
@@ -97,6 +98,9 @@
     "diff": "8.0.4"
   },
   "license": "MIT",
+  "engines": {
+    "dsh": ">=0.2.1-alpha.1 <0.3.0"
+  },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-client-connection": {
       "optional": true
